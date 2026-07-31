@@ -60,16 +60,41 @@ class DeleteShortSegments(FilterWithDialog):
 
 		# Load dialog from .nib (without .extension)
 		self.loadNib('IBdialog', __file__)
-	
+
+		self.registerDefaults()
+
+	@objc.python_method
+	def registerDefaults(self):
+		Glyphs.registerDefault( "com.mekkablue.DeleteShortSegments.maxLength", 1.0 )
+		Glyphs.registerDefault( "com.mekkablue.DeleteShortSegments.passes", 2 )
+
+	@objc.python_method
+	def prefValue(self, prefKey, converter, fallback):
+		"""Reads a preference, falling back if it is unset or unusable."""
+		try:
+			value = Glyphs.defaults[ "com.mekkablue.DeleteShortSegments.%s" % prefKey ]
+			if value is None:
+				return fallback
+			return converter(value)
+		except (TypeError, ValueError):
+			return fallback
+
+	@objc.python_method
+	def maxLengthPref(self):
+		return self.prefValue( "maxLength", float, 1.0 )
+
+	@objc.python_method
+	def passesPref(self):
+		return self.prefValue( "passes", int, 2 )
+
 	# On dialog show
 	@objc.python_method
 	def start(self):
-		Glyphs.registerDefault( "com.mekkablue.DeleteShortSegments.maxLength", 1.0 )
-		Glyphs.registerDefault( "com.mekkablue.DeleteShortSegments.passes", 2 )
-				
+		self.registerDefaults()
+
 		# Set value of fields:
-		self.maxLengthField.setStringValue_( Glyphs.defaults['com.mekkablue.DeleteShortSegments.maxLength'] )
-		self.passesField.setStringValue_( Glyphs.defaults['com.mekkablue.DeleteShortSegments.passes'] )
+		self.maxLengthField.setStringValue_( str(self.maxLengthPref()) )
+		self.passesField.setStringValue_( str(self.passesPref()) )
 		
 		# Set focus to 1st field:
 		self.maxLengthField.becomeFirstResponder()
@@ -120,8 +145,8 @@ class DeleteShortSegments(FilterWithDialog):
 		
 		# Called by the user in the UI:
 		else:
-			maxLength = float(Glyphs.defaults['com.mekkablue.DeleteShortSegments.maxLength'])
-			passes = int(Glyphs.defaults['com.mekkablue.DeleteShortSegments.passes'])
+			maxLength = self.maxLengthPref()
+			passes = self.passesPref()
 		
 		# safeguards:
 		passes = max( 1, passes )
@@ -154,8 +179,8 @@ class DeleteShortSegments(FilterWithDialog):
 	def generateCustomParameter( self ):
 		return "%s; maxLength:%.1f; passes:%i" % (
 			self.__class__.__name__,
-			float(Glyphs.defaults['com.mekkablue.DeleteShortSegments.maxLength']),
-			int(Glyphs.defaults['com.mekkablue.DeleteShortSegments.passes']),
+			self.maxLengthPref(),
+			self.passesPref(),
 		)
 	
 	@objc.python_method
